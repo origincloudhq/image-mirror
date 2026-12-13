@@ -1,0 +1,205 @@
+# Images mirrored to ghcr.io/origincloudhq/mirror/<source>:<tag>.
+#
+# Each entry pins an upstream tag to the digest that tag resolved to when it
+# was added: the multi-arch index digest, which must include linux/amd64.
+# The mirror workflow copies source@digest and refuses to copy an entry whose
+# upstream tag now resolves to anything else. To bump, change tag and digest
+# together in a pull request; `scripts/digest.py <source>:<tag>` prints the
+# digest. See README.md.
+#
+# Fields:
+#   source  upstream repository, registry included, no tag (docker.io/... for Docker Hub)
+#   tag     upstream tag; never `latest`
+#   digest  sha256 digest the tag resolves to upstream
+#   signer  key into `signers`, for images upstream signs; omitted when it does not
+
+# How upstream signs, and the identity the signature must carry. The workflow
+# verifies source@digest with cosign against this before copying.
+signers:
+  kubernetes:
+    # Images promoted to registry.k8s.io, signed keyless by the image promoter.
+    format: legacy
+    issuer: https://accounts.google.com
+    identity: krel-trust@k8s-releng-prod.iam.gserviceaccount.com
+  cilium:
+    # Cilium release images, signed keyless from the release workflow.
+    format: bundle
+    issuer: https://token.actions.githubusercontent.com
+    identity-regexp: ^https://github\.com/cilium/cilium/\.github/workflows/build-images-releases\.yaml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$
+  cilium-envoy:
+    # Cilium's Envoy image, signed keyless from cilium/proxy's release branch build.
+    format: bundle
+    issuer: https://token.actions.githubusercontent.com
+    identity-regexp: ^https://github\.com/cilium/proxy/\.github/workflows/build-envoy-images-release-base\.yaml@refs/heads/v[0-9]+\.[0-9]+$
+  cert-manager:
+    # Signed with cert-manager's Cloud KMS key, without a transparency log
+    # entry; key from https://cert-manager.io/docs/installation/code-signing/
+    format: legacy
+    key: keys/cert-manager.pub
+    signature-digest-algorithm: sha512
+    ignore-tlog: true
+
+images:
+  # --- Kamaji (control planes) ---------------------------------------------
+  - source: docker.io/clastix/kamaji
+    tag: edge-26.2.5
+    digest: sha256:4d8f40953e1601c6117a34b4fa76c19e3f13b03af3b339cffafe968f487bc8a7
+
+  # --- kamaji-etcd chart (shared etcd pool) ----------------------------------
+  # etcd itself, at the chart's appVersion (chart 0.19.0).
+  - source: quay.io/coreos/etcd
+    tag: v3.6.12
+    digest: sha256:702d7b4881c6da8e66ae010cb9fb11b20076d4842da63fa2259425e5a351f5b6
+  # The chart's jobs: etcd with a shell (jobs.etcd), certificate generation
+  # (jobs.cfssl, whose chart default is `latest`), and kubectl at the
+  # management cluster's minor (jobs.kubectl). Set these tags in the values.
+  - source: quay.io/coreos/etcd
+    tag: v3.5.6
+    digest: sha256:28cb0630cb8536504f9bd547c3e63e608242c40dbffb1464c892d8d59fd3da44
+  - source: docker.io/cfssl/cfssl
+    tag: v1.6.5
+    digest: sha256:c9018c2ddf0b1f8dbef166057cc751d1becd5c3b0b7014cb9fe06972f725106f
+  - source: docker.io/clastix/kubectl
+    tag: v1.35.1
+    digest: sha256:eba976b9c2e9208c7e72a19e89fb8f84519e3b749235efbc0ea0fee6cdfc2ff2
+  - source: docker.io/clastix/kubectl
+    tag: v1.36.4
+    digest: sha256:e0d36c70466434165766f9feda3a89550942b262696e0c40f60f8b2a6cc7df23
+  - source: docker.io/clastix/kubectl
+    tag: v1.37.4
+    digest: sha256:a5770763cd4859d12ae211255bacd1ba4b2196ceeda2f462b03cd83debd0bc5c
+
+  # --- cert-manager --------------------------------------------------------
+  - source: quay.io/jetstack/cert-manager-controller
+    tag: v1.21.3
+    digest: sha256:9f4f96a33c7774cef24466fcd85031997531a03a8d117f151126baa8d1290dcc
+    signer: cert-manager
+  - source: quay.io/jetstack/cert-manager-webhook
+    tag: v1.21.3
+    digest: sha256:055ac8e9de6a0ba6763794838fe38944acc650f68ebe1b01dd8be079e580f458
+    signer: cert-manager
+  - source: quay.io/jetstack/cert-manager-cainjector
+    tag: v1.21.3
+    digest: sha256:083d0e906f8eb44e255fe4ff817ae54e49f9ed82e22f1011bb4e9e4f4b8a641f
+    signer: cert-manager
+
+  # --- Konnectivity --------------------------------------------------------
+  - source: registry.k8s.io/kas-network-proxy/proxy-server
+    tag: v0.37.2
+    digest: sha256:433b22cdf84eb94bd55390852014267507a2701889a0e3d2e0842f10d268359e
+    signer: kubernetes
+  - source: registry.k8s.io/kas-network-proxy/proxy-agent
+    tag: v0.37.2
+    digest: sha256:9ee02138401b065413e96543caf27ee13bd24aa55f4e419887a6dfdc8431828f
+    signer: kubernetes
+
+  # --- Cilium 1.20.5 (Envoy tag and digest as pinned in its Helm chart) ----
+  - source: quay.io/cilium/cilium
+    tag: v1.20.5
+    digest: sha256:aa72499f075ad729947ea91b026218aceba24f1a8e4534bf36b8368c7c561526
+    signer: cilium
+  - source: quay.io/cilium/operator-generic
+    tag: v1.20.5
+    digest: sha256:c6e7de6665aa9701db86c4fe46828a75a0d167afe084a9ffb5bce34b2c4fa8c4
+    signer: cilium
+  - source: quay.io/cilium/cilium-envoy
+    tag: v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359
+    digest: sha256:bdef13043ebaa7b9dcd8e3a86be41080bb5369e017cd759a12daf89e2b8fafe7
+    signer: cilium-envoy
+
+  # --- metrics-server ------------------------------------------------------
+  - source: registry.k8s.io/metrics-server/metrics-server
+    tag: v0.9.1
+    digest: sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b
+    signer: kubernetes
+
+  # --- Kubernetes control plane, three newest minors -------------------------
+  # CoreDNS, pause and etcd at the versions kubeadm pins for each minor
+  # (cmd/kubeadm/app/constants/constants.go at that release).
+
+  # 1.37: CoreDNS v1.14.6, pause 3.10.2, etcd 3.7.0-0
+  - source: registry.k8s.io/kube-apiserver
+    tag: v1.37.4
+    digest: sha256:f5047cb8d8f62ba5839d6bdff81857c87674f456f32137c98d7e76265b3ed62f
+    signer: kubernetes
+  - source: registry.k8s.io/kube-controller-manager
+    tag: v1.37.4
+    digest: sha256:4346f683d7ae1593d4a256cf6adb18acb80bacc99a147a10c1bab03d591c7c58
+    signer: kubernetes
+  - source: registry.k8s.io/kube-scheduler
+    tag: v1.37.4
+    digest: sha256:30b53ba2fbd7bfc563614875be6d6f7c17816c4203f4fcee4ce6224e26d5566e
+    signer: kubernetes
+  - source: registry.k8s.io/kube-proxy
+    tag: v1.37.4
+    digest: sha256:17f827b6639526fe989761cc7604025506189ed31cd16c9400c711cdf6bdce7f
+    signer: kubernetes
+  - source: registry.k8s.io/coredns/coredns
+    tag: v1.14.6
+    digest: sha256:900f9c109f7a33545d3c811516e8376df9019147b750f5ce3e254468769176ea
+    signer: kubernetes
+  - source: registry.k8s.io/etcd
+    tag: 3.7.0-0
+    digest: sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5
+    signer: kubernetes
+  # pause 3.10.2 is shared with 1.36, listed there.
+
+  # 1.36: CoreDNS v1.14.2, pause 3.10.2, etcd 3.6.8-0
+  - source: registry.k8s.io/kube-apiserver
+    tag: v1.36.8
+    digest: sha256:53c232344d9313d867f6d85dbc3d777e81afe16d03143e6e300a394b545ef0cf
+    signer: kubernetes
+  - source: registry.k8s.io/kube-controller-manager
+    tag: v1.36.8
+    digest: sha256:8f920f0c0da7bc5b31e0135a4894aa9e3c57b77a68838499ec2035c11ef8c1f6
+    signer: kubernetes
+  - source: registry.k8s.io/kube-scheduler
+    tag: v1.36.8
+    digest: sha256:26efb6e760ab62325e2ae8f85098b1bab0808882e840c0771821deb816f5dc47
+    signer: kubernetes
+  - source: registry.k8s.io/kube-proxy
+    tag: v1.36.8
+    digest: sha256:ce6b96a1f74e2af3ab6d7f304d205477f5bf38033357510c3cb12f38f02290e8
+    signer: kubernetes
+  - source: registry.k8s.io/coredns/coredns
+    tag: v1.14.2
+    digest: sha256:e7e6440cfd1e919280958f5b5a6ab2b184d385bba774c12ad2a9e1e4183f90d9
+    signer: kubernetes
+  - source: registry.k8s.io/pause
+    tag: 3.10.2
+    digest: sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4
+    signer: kubernetes
+  - source: registry.k8s.io/etcd
+    tag: 3.6.8-0
+    digest: sha256:397189418d1a00e500c0605ad18d1baf3b541a1004d768448c367e48071622e5
+    signer: kubernetes
+
+  # 1.35: CoreDNS v1.13.1, pause 3.10.1, etcd 3.6.6-0
+  - source: registry.k8s.io/kube-apiserver
+    tag: v1.35.12
+    digest: sha256:7e0d6a98b496500629592528f2a2d575863abb9c3f99a16f511c69fa7f504d74
+    signer: kubernetes
+  - source: registry.k8s.io/kube-controller-manager
+    tag: v1.35.12
+    digest: sha256:61e9795524744609e7e7b40288f5fc39fcf81f5a1ffad8bcb29af5a68303a96b
+    signer: kubernetes
+  - source: registry.k8s.io/kube-scheduler
+    tag: v1.35.12
+    digest: sha256:052fa80b92f4c89a969b400fdc0c2f87f307c9310b7ee3abbcebf5a41c2e62a7
+    signer: kubernetes
+  - source: registry.k8s.io/kube-proxy
+    tag: v1.35.12
+    digest: sha256:2260444ebcfa056d2d40d25344df42bd4167be4ee126e4c3effae4a0c230ead4
+    signer: kubernetes
+  - source: registry.k8s.io/coredns/coredns
+    tag: v1.13.1
+    digest: sha256:9b9128672209474da07c91439bf15ed704ae05ad918dd6454e5b6ae14e35fee6
+    signer: kubernetes
+  - source: registry.k8s.io/pause
+    tag: 3.10.1
+    digest: sha256:278fb9dbcca9518083ad1e11276933a2e96f23de604a3a08cc3c80002767d24c
+    signer: kubernetes
+  - source: registry.k8s.io/etcd
+    tag: 3.6.6-0
+    digest: sha256:60a30b5d81b2217555e2cfb9537f655b7ba97220b99c39ee2e162a7127225890
+    signer: kubernetes
