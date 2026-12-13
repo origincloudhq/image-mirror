@@ -24,7 +24,7 @@ its multi-arch index digest, which must include `linux/amd64`:
 
 | Component | Images |
 |---|---|
-| Kamaji | `clastix/kamaji` at a pinned edge tag |
+| Kamaji | `clastix/kamaji` at the edge build the management cluster was tested with |
 | kamaji-etcd chart | `quay.io/coreos/etcd` (server, and v3.5.6 for the chart's jobs), `cfssl/cfssl`, `clastix/kubectl` |
 | cert-manager | controller, webhook, cainjector |
 | Konnectivity | `kas-network-proxy/proxy-server`, `proxy-agent` |
@@ -38,8 +38,8 @@ An image is mirrored to the upstream reference with the mirror prefix in front:
 registry.k8s.io/kube-apiserver:v1.37.4
   -> ghcr.io/origincloudhq/mirror/registry.k8s.io/kube-apiserver:v1.37.4
 
-docker.io/clastix/kamaji:edge-26.2.5
-  -> ghcr.io/origincloudhq/mirror/docker.io/clastix/kamaji:edge-26.2.5
+docker.io/clastix/kamaji:26.12.2-edge
+  -> ghcr.io/origincloudhq/mirror/docker.io/clastix/kamaji:26.12.2-edge
 ```
 
 Consumers pull by digest, not by tag:

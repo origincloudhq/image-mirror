@@ -41,9 +41,12 @@ signers:
 
 images:
   # --- Kamaji (control planes) ---------------------------------------------
+  # The edge build the management cluster was tested with. Edge builds are
+  # named <YY>.<M>.<patch>-edge; bumping this means re-testing the management
+  # cluster on the new build first.
   - source: docker.io/clastix/kamaji
-    tag: edge-26.2.5
-    digest: sha256:4d8f40953e1601c6117a34b4fa76c19e3f13b03af3b339cffafe968f487bc8a7
+    tag: 26.12.2-edge
+    digest: sha256:770225b6fa1228a1ca6b289491cad4c574a124a3c49baef091c42eca75e90681
 
   # --- kamaji-etcd chart (shared etcd pool) ----------------------------------
   # etcd itself, at the chart's appVersion (chart 0.19.0).
