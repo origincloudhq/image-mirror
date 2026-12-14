@@ -116,6 +116,41 @@ images:
     digest: sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b
     signer: kubernetes
 
+  # --- Origin CSI driver sidecars (csi-driver-origincloud v0.1.1) -----------
+  # The tags in the driver's deploy/controller.yaml and deploy/node.yaml at
+  # its release tag; the driver image itself is published by Origin and not
+  # mirrored. When the driver bumps a sidecar, bump it here too.
+  - source: registry.k8s.io/sig-storage/csi-provisioner
+    tag: v6.4.1
+    digest: sha256:9e76a2c599ffd7a66f08feeb62ddec61e3545eaa442f8f8f6a495569c0b06829
+    signer: kubernetes
+  - source: registry.k8s.io/sig-storage/csi-attacher
+    tag: v4.13.1
+    digest: sha256:b398d0f5a30202b5261412023b24057bc5a493d8b2b5dad25ebf5c89966e1559
+    signer: kubernetes
+  - source: registry.k8s.io/sig-storage/csi-resizer
+    tag: v2.3.1
+    digest: sha256:d5b040c2f6ffb25127169feeb845aaf1fa3279e510d71fbebe386b5becc625cc
+    signer: kubernetes
+  - source: registry.k8s.io/sig-storage/csi-snapshotter
+    tag: v8.7.1
+    digest: sha256:b534b99edb61a5f95e297da8e2a133d36e27ad098e2f643393986e86f093d425
+    signer: kubernetes
+  - source: registry.k8s.io/sig-storage/csi-node-driver-registrar
+    tag: v2.18.1
+    digest: sha256:f847fb218cdf1d0f0fa79772ca6f46e11d25635eb49c06efb5dccd00b5245ef5
+    signer: kubernetes
+  - source: registry.k8s.io/sig-storage/livenessprobe
+    tag: v2.20.1
+    digest: sha256:d06ac4f9242654f278d9c8a4e343b0516542bfc614218d469959c6428765e97f
+    signer: kubernetes
+  # The snapshot-controller the driver's install guide uses, from the same
+  # external-snapshotter release as csi-snapshotter.
+  - source: registry.k8s.io/sig-storage/snapshot-controller
+    tag: v8.7.1
+    digest: sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
+    signer: kubernetes
+
   # --- Kubernetes control plane, three newest minors -------------------------
   # CoreDNS, pause and etcd at the versions kubeadm pins for each minor
   # (cmd/kubeadm/app/constants/constants.go at that release).

@@ -15,7 +15,8 @@ those are and shows that they are upstream's.
 This repository only copies. It doesn't build images, and it doesn't cover
 images that customers run themselves. The Origin cloud controller manager and
 CSI driver are built by Origin and published by digest under
-`ghcr.io/origincloudhq`, so they aren't mirrored.
+`ghcr.io/origincloudhq`, so they aren't mirrored. The upstream sidecars the
+CSI driver runs next to it are.
 
 ## What is mirrored
 
@@ -30,6 +31,7 @@ its multi-arch index digest, which must include `linux/amd64`:
 | Konnectivity | `kas-network-proxy/proxy-server`, `proxy-agent` |
 | Cilium | agent, `operator-generic`, `cilium-envoy` |
 | CoreDNS, metrics-server | from `registry.k8s.io` |
+| Origin CSI driver sidecars | `sig-storage/csi-provisioner`, `csi-attacher`, `csi-resizer`, `csi-snapshotter`, `csi-node-driver-registrar`, `livenessprobe` at the tags of the driver's `deploy/`, and `snapshot-controller` from the same external-snapshotter release |
 | Kubernetes, three newest minors | kube-apiserver, kube-controller-manager, kube-scheduler, kube-proxy, plus the pause, etcd and CoreDNS versions kubeadm pins for that minor |
 
 An image is mirrored to the upstream reference with the mirror prefix in front:
@@ -77,7 +79,7 @@ Signatures checked:
 
 | Upstream | Signature | Pinned identity |
 |---|---|---|
-| `registry.k8s.io` (Kubernetes, Konnectivity, CoreDNS, metrics-server, pause, etcd) | keyless, `.sig` tag | `krel-trust@k8s-releng-prod.iam.gserviceaccount.com` from `https://accounts.google.com` |
+| `registry.k8s.io` (Kubernetes, Konnectivity, CoreDNS, metrics-server, pause, etcd, CSI sidecars, snapshot-controller) | keyless, `.sig` tag | `krel-trust@k8s-releng-prod.iam.gserviceaccount.com` from `https://accounts.google.com` |
 | Cilium agent and operator | keyless, sigstore bundle (OCI referrer) | `cilium/cilium` workflow `build-images-releases.yaml` at a release tag |
 | Cilium Envoy | keyless, sigstore bundle (OCI referrer) | `cilium/proxy` workflow `build-envoy-images-release-base.yaml` on a release branch |
 | cert-manager | Cloud KMS key, no transparency log | [`keys/cert-manager.pub`](keys/cert-manager.pub), SHA-512 |
@@ -121,7 +123,11 @@ A bump is a pull request that changes `images.yaml`:
    and CoreDNS versions from `cmd/kubeadm/app/constants/constants.go` at
    that release. For Cilium, take the Envoy tag from the chart's
    `values.yaml` at that release; the chart also pins the Envoy digest, so
-   you can cross-check it.
+   you can cross-check it. For the CSI sidecars, take the tags from
+   `deploy/controller.yaml` and `deploy/node.yaml` of
+   `origincloudhq/csi-driver-origincloud` at its new release tag, and the
+   snapshot-controller from the external-snapshotter release its
+   csi-snapshotter comes from.
 3. If upstream changed how it signs, update the entry under `signers`.
 4. Open the pull request. The `check` job verifies the new pins against
    upstream. After the merge, the sync copies them.
