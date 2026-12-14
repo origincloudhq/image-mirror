@@ -88,7 +88,11 @@ signed upstream. For those, the digest pin is the only check.
 ### First sync of a new image
 
 The first time the workflow pushes an image, GitHub creates a package for it.
-The run then checks that the package can be read anonymously. If it can't, the
+GHCR sometimes answers the first manifest push to a new package with `DENIED`,
+because it hasn't yet given the workflow token write access to the package it
+just created. The sync retries a copy that fails with `DENIED` twice, after
+10 s and after 30 s, logging each retry; any other copy error fails the image
+at once. The run then checks that the package can be read anonymously. If it can't, the
 image is reported as `not public`, with a link to the package settings, where
 an organization admin sets the visibility to public. The next run passes.
 
@@ -123,7 +127,8 @@ A bump is a pull request that changes `images.yaml`:
    upstream. After the merge, the sync copies them.
 
 `scripts/mirror.py check` runs the same pull-request check locally. It needs
-PyYAML.
+PyYAML. `python3 -m unittest discover -s scripts` runs the tests, which need
+no network.
 
 ## Verifying a mirrored image against upstream
 

@@ -14,7 +14,10 @@ access to the mirror packages. For each image it:
   2. verifies upstream's signature on source@digest against the identity
      pinned under `signers`, when the image has a signer;
   3. copies source@digest to <mirror>/<source>:<tag> with crane, which
-     copies the index and every platform verbatim, so the digest is kept;
+     copies the index and every platform verbatim, so the digest is kept.
+     A copy that GHCR answers with DENIED is retried after 10 s and 30 s:
+     GHCR creates a new package on the first push, but may not yet let the
+     workflow token write its first manifest;
   4. resolves the mirrored tag anonymously, which proves the package is
      public and serves the pinned digest.
 
@@ -31,8 +34,10 @@ import os
 import re
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 import yaml
 
@@ -53,6 +58,9 @@ SIGNER_FIELDS = {
     "signature-digest-algorithm",
     "ignore-tlog",
 }
+# Waits before the retries of a copy that the registry denied.
+COPY_RETRY_DELAYS = (10, 30)
+DENIED_RE = re.compile(r"\bDENIED\b")
 
 
 class ConfigError(Exception):
@@ -194,6 +202,35 @@ def run(args: list[str]) -> tuple[bool, str]:
     return proc.returncode == 0, out[-1] if out else ""
 
 
+def retryable(out: str) -> bool:
+    """Whether a failed copy is worth retrying.
+
+    Only the registry's DENIED error is: GHCR creates a package when its first
+    blobs are pushed, but may not yet grant the workflow token write access
+    for the first manifest PUT. Anything else (a digest mismatch, a network
+    error) fails the image at once.
+    """
+    return bool(DENIED_RE.search(out))
+
+
+def copy(
+    image: Image,
+    target: str,
+    delays: tuple[int, ...] = COPY_RETRY_DELAYS,
+    sleep: Callable[[float], None] = time.sleep,
+) -> tuple[bool, str]:
+    """crane copy source@digest to target, retrying a denied push after each of delays."""
+    args = ["crane", "copy", image.pinned, target]
+    attempts = len(delays) + 1
+    for attempt, wait in enumerate(delays, start=1):
+        ok, out = run(args)
+        if ok or not retryable(out):
+            return ok, out
+        print(f"retry {image.ref} attempt {attempt + 1}/{attempts} in {wait}s: {out}", flush=True)
+        sleep(wait)
+    return run(args)
+
+
 def mirrored_digest(target: str) -> str | None:
     """The digest the mirror serves anonymously, or None if it serves nothing."""
     try:
@@ -214,7 +251,7 @@ def sync(cfg: Config, image: Image, result: Result, mirror: str) -> None:
     if mirrored_digest(target) == image.digest:
         result.detail = "already mirrored"
         return
-    ok, out = run(["crane", "copy", image.pinned, target])
+    ok, out = copy(image, target)
     if not ok:
         result.fail("copy failed", out)
         return
