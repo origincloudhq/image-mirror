@@ -116,6 +116,13 @@ images:
     digest: sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b
     signer: kubernetes
 
+  # --- kube-state-metrics --------------------------------------------------
+  # The management cluster's object metrics, which its monitoring scrapes.
+  - source: registry.k8s.io/kube-state-metrics/kube-state-metrics
+    tag: v2.13.0
+    digest: sha256:639a1e2da549210adddc0391ff91e270e83f7873014aec53258462812f741e6f
+    signer: kubernetes
+
   # --- Origin CSI driver sidecars (csi-driver-origincloud v0.1.1) -----------
   # The tags in the driver's deploy/controller.yaml and deploy/node.yaml at
   # its release tag; the driver image itself is published by Origin and not

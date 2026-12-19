@@ -30,7 +30,7 @@ its multi-arch index digest, which must include `linux/amd64`:
 | cert-manager | controller, webhook, cainjector |
 | Konnectivity | `kas-network-proxy/proxy-server`, `proxy-agent` |
 | Cilium | agent, `operator-generic`, `cilium-envoy` |
-| CoreDNS, metrics-server | from `registry.k8s.io` |
+| CoreDNS, metrics-server, kube-state-metrics | from `registry.k8s.io` |
 | Origin CSI driver sidecars | `sig-storage/csi-provisioner`, `csi-attacher`, `csi-resizer`, `csi-snapshotter`, `csi-node-driver-registrar`, `livenessprobe` at the tags of the driver's `deploy/`, and `snapshot-controller` from the same external-snapshotter release |
 | Kubernetes, three newest minors | kube-apiserver, kube-controller-manager, kube-scheduler, kube-proxy, plus the pause, etcd and CoreDNS versions kubeadm pins for that minor |
 
@@ -79,7 +79,7 @@ Signatures checked:
 
 | Upstream | Signature | Pinned identity |
 |---|---|---|
-| `registry.k8s.io` (Kubernetes, Konnectivity, CoreDNS, metrics-server, pause, etcd, CSI sidecars, snapshot-controller) | keyless, `.sig` tag | `krel-trust@k8s-releng-prod.iam.gserviceaccount.com` from `https://accounts.google.com` |
+| `registry.k8s.io` (Kubernetes, Konnectivity, CoreDNS, metrics-server, kube-state-metrics, pause, etcd, CSI sidecars, snapshot-controller) | keyless, `.sig` tag | `krel-trust@k8s-releng-prod.iam.gserviceaccount.com` from `https://accounts.google.com` |
 | Cilium agent and operator | keyless, sigstore bundle (OCI referrer) | `cilium/cilium` workflow `build-images-releases.yaml` at a release tag |
 | Cilium Envoy | keyless, sigstore bundle (OCI referrer) | `cilium/proxy` workflow `build-envoy-images-release-base.yaml` on a release branch |
 | cert-manager | Cloud KMS key, no transparency log | [`keys/cert-manager.pub`](keys/cert-manager.pub), SHA-512 |
