@@ -123,6 +123,24 @@ images:
     digest: sha256:639a1e2da549210adddc0391ff91e270e83f7873014aec53258462812f741e6f
     signer: kubernetes
 
+  # --- Cluster Autoscaler, one release per Kubernetes minor ------------------
+  # Runs beside a cluster's control plane, at the cluster's Kubernetes minor,
+  # with cluster-autoscaler-origincloud in the same Pod. These are the releases
+  # that adapter is tested with (its README, "Tested versions"); when it moves
+  # to another, bump it here too.
+  - source: registry.k8s.io/autoscaling/cluster-autoscaler
+    tag: v1.37.0
+    digest: sha256:bad6629616b9544dc5e358ee030f6d1d4047192e484d2e15bffb0c9fcd90b949
+    signer: kubernetes
+  - source: registry.k8s.io/autoscaling/cluster-autoscaler
+    tag: v1.36.2
+    digest: sha256:40931a15d371437b7c85c27096816346c4549ff9b9d7077c0d6c6118220214c4
+    signer: kubernetes
+  - source: registry.k8s.io/autoscaling/cluster-autoscaler
+    tag: v1.35.3
+    digest: sha256:d45370bcadf7ae5e7a52281ccd79f7c0a72d0cf983b036bdc4f1afb2c34eebe3
+    signer: kubernetes
+
   # --- Origin CSI driver sidecars (csi-driver-origincloud v0.1.1) -----------
   # The tags in the driver's deploy/controller.yaml and deploy/node.yaml at
   # its release tag; the driver image itself is published by Origin and not

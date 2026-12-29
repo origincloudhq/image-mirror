@@ -31,6 +31,7 @@ its multi-arch index digest, which must include `linux/amd64`:
 | Konnectivity | `kas-network-proxy/proxy-server`, `proxy-agent` |
 | Cilium | agent, `operator-generic`, `cilium-envoy` |
 | CoreDNS, metrics-server, kube-state-metrics | from `registry.k8s.io` |
+| Cluster Autoscaler | `autoscaling/cluster-autoscaler` v1.35.3, v1.36.2 and v1.37.0, one release per Kubernetes minor below: the autoscaler's minor version is the cluster's |
 | Origin CSI driver sidecars | `sig-storage/csi-provisioner`, `csi-attacher`, `csi-resizer`, `csi-snapshotter`, `csi-node-driver-registrar`, `livenessprobe` at the tags of the driver's `deploy/`, and `snapshot-controller` from the same external-snapshotter release |
 | Kubernetes, three newest minors | kube-apiserver, kube-controller-manager, kube-scheduler, kube-proxy, plus the pause, etcd and CoreDNS versions kubeadm pins for that minor |
 
@@ -79,7 +80,7 @@ Signatures checked:
 
 | Upstream | Signature | Pinned identity |
 |---|---|---|
-| `registry.k8s.io` (Kubernetes, Konnectivity, CoreDNS, metrics-server, kube-state-metrics, pause, etcd, CSI sidecars, snapshot-controller) | keyless, `.sig` tag | `krel-trust@k8s-releng-prod.iam.gserviceaccount.com` from `https://accounts.google.com` |
+| `registry.k8s.io` (Kubernetes, Konnectivity, CoreDNS, metrics-server, kube-state-metrics, Cluster Autoscaler, pause, etcd, CSI sidecars, snapshot-controller) | keyless, `.sig` tag | `krel-trust@k8s-releng-prod.iam.gserviceaccount.com` from `https://accounts.google.com` |
 | Cilium agent and operator | keyless, sigstore bundle (OCI referrer) | `cilium/cilium` workflow `build-images-releases.yaml` at a release tag |
 | Cilium Envoy | keyless, sigstore bundle (OCI referrer) | `cilium/proxy` workflow `build-envoy-images-release-base.yaml` on a release branch |
 | cert-manager | Cloud KMS key, no transparency log | [`keys/cert-manager.pub`](keys/cert-manager.pub), SHA-512 |
@@ -119,7 +120,8 @@ A bump is a pull request that changes `images.yaml`:
    digest that a pull by tag resolves to, and warns if there is no
    `linux/amd64` image.
 2. Change `tag` and `digest` of the entry together. For a new Kubernetes
-   minor, add its images and drop the oldest minor's. Take the pause, etcd
+   minor, add its images and drop the oldest minor's, the Cluster
+   Autoscaler's included. Take the pause, etcd
    and CoreDNS versions from `cmd/kubeadm/app/constants/constants.go` at
    that release. For Cilium, take the Envoy tag from the chart's
    `values.yaml` at that release; the chart also pins the Envoy digest, so
@@ -127,7 +129,9 @@ A bump is a pull request that changes `images.yaml`:
    `deploy/controller.yaml` and `deploy/node.yaml` of
    `origincloudhq/csi-driver-origincloud` at its new release tag, and the
    snapshot-controller from the external-snapshotter release its
-   csi-snapshotter comes from.
+   csi-snapshotter comes from. For the Cluster Autoscaler, take the
+   releases under "Tested versions" in the README of
+   `origincloudhq/cluster-autoscaler-origincloud`.
 3. If upstream changed how it signs, update the entry under `signers`.
 4. Open the pull request. The `check` job verifies the new pins against
    upstream. After the merge, the sync copies them.
